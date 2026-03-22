@@ -89,19 +89,7 @@ body::before{
 .cloud{position:absolute;background:rgba(255,255,255,.12);border-radius:50px;animation:cloudMove linear infinite}
 @keyframes cloudMove{from{transform:translateX(-200px)}to{transform:translateX(110vw)}}
  
-/* ═══════════════════════════════════════
-   GROUND STRIP
-═══════════════════════════════════════ */
-.ground-strip{
-  position:fixed;bottom:0;left:0;width:100%;height:40px;z-index:5;
-  background:repeating-linear-gradient(90deg,var(--ground) 0px,var(--ground) 38px,var(--ground2) 38px,var(--ground2) 40px);
-  border-top:4px solid #2c1700;
-  display:flex;align-items:center;
-}
-.ground-strip::before{
-  content:'';position:absolute;top:-16px;left:0;width:100%;height:16px;
-  background:repeating-linear-gradient(90deg,var(--brick) 0,var(--brick) 36px,var(--brick2) 36px,var(--brick2) 40px);
-}
+/* ground strip removed */
  
 /* ═══════════════════════════════════════
    FLOATING COINS  (decorative)
@@ -906,7 +894,6 @@ input[type=range]{accent-color:var(--coin);cursor:pointer;width:90px}
 <div class="fcoin" style="left:5%;top:20%;animation-delay:0s">⭐</div>
 <div class="fcoin" style="left:92%;top:30%;animation-delay:1s">🪙</div>
 <div class="fcoin" style="left:8%;top:60%;animation-delay:.5s">⭐</div>
-<div class="ground-strip"></div>
  
 <div id="toast"></div>
  
@@ -2920,6 +2907,7 @@ function explain(key,html){
   clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('active'),4000);
 }
 function lSleep(key){return new Promise(r=>setTimeout(r,+document.getElementById('l'+key+'-spd').value));}
+function lgDelay(){return+document.getElementById('lgraph-spd').value;}
  
 /* ════════════════════════════════════════════════════════
    LEARN — RED-BLACK TREE
@@ -2934,13 +2922,18 @@ let lrbtRoot=null,lrbtNIL=null,lrbtRunning=false,lrbtSize=0;
 function lrbtInit(){
   if(lrbtRoot!==null)return;
   lrbtNIL={v:null,c:LBLK,l:null,r:null,p:null,nil:true,x:0,y:0};
+  lrbtNIL.p=lrbtNIL;lrbtNIL.l=lrbtNIL;lrbtNIL.r=lrbtNIL;
   lrbtRoot=lrbtNIL;lrbtSize=0;
+  const lrbtInp=document.getElementById('lrbt-val');
+  if(lrbtInp&&!lrbtInp._ekBound){lrbtInp._ekBound=true;lrbtInp.addEventListener('keydown',e=>{if(e.key==='Enter')lrbtInsert();});}
   explain('rbt','Welcome to Red-Black Tree Learn Mode! Insert any numbers and I will explain every step — comparisons, rotations, recolouring and why each happens.');
+  lrbtDraw();
 }
  
 function lrbtReset(){
   if(lrbtRunning)return;
   lrbtNIL={v:null,c:LBLK,l:null,r:null,p:null,nil:true,x:0,y:0};
+  lrbtNIL.p=lrbtNIL;lrbtNIL.l=lrbtNIL;lrbtNIL.r=lrbtNIL;
   lrbtRoot=lrbtNIL;lrbtSize=0;llogCounts.rbt=0;
   document.getElementById('lrbt-log').innerHTML='';
   document.getElementById('lrbt-nodes').innerHTML='';
@@ -2972,7 +2965,8 @@ async function lrbtInsertVal(val){
  
   // Standard BST insert
   const z=new LRBTNode(val);
-  z.l=Object.assign({},lrbtNIL);z.r=Object.assign({},lrbtNIL);z.l.p=z;z.r.p=z;
+  z.l={v:null,c:LBLK,l:null,r:null,p:z,nil:true,x:0,y:0};
+  z.r={v:null,c:LBLK,l:null,r:null,p:z,nil:true,x:0,y:0};
  
   let y=lrbtNIL,x=lrbtRoot;
   while(!x.nil){
@@ -3120,12 +3114,13 @@ function lrbtDeleteNode(z){
   if(yCurColor===LBLK)lrbtDeleteFix(x);
 }
 function lrbtTransplant(u,v){
-  if(u.p.nil)lrbtRoot=v;
+  if(!u.p||u.p.nil)lrbtRoot=v;
   else if(u===u.p.l)u.p.l=v;else u.p.r=v;
-  v.p=u.p;
+  if(v&&!v.nil)v.p=u.p;
 }
 function lrbtDeleteFix(x){
-  while(x!==lrbtRoot&&x.c===LBLK){
+  if(!x||x.nil)return;
+  while(x!==lrbtRoot&&x.c===LBLK&&!x.nil){
     if(x===x.p.l){
       let w=x.p.r;
       if(w.c===LRED){w.c=LBLK;x.p.c=LRED;lrbtRotL(x.p);w=x.p.r;}
@@ -3163,8 +3158,8 @@ async function lrbtTraverse(type){
   lrbtRunning=false;
 }
  
-function lrbtRotL(x){const y=x.r;x.r=y.l;if(!y.l.nil)y.l.p=x;y.p=x.p;if(x.p.nil)lrbtRoot=y;else if(x===x.p.l)x.p.l=y;else x.p.r=y;y.l=x;x.p=y;}
-function lrbtRotR(x){const y=x.l;x.l=y.r;if(!y.r.nil)y.r.p=x;y.p=x.p;if(x.p.nil)lrbtRoot=y;else if(x===x.p.r)x.p.r=y;else x.p.l=y;y.r=x;x.p=y;}
+function lrbtRotL(x){const y=x.r;x.r=y.l;if(y.l&&!y.l.nil)y.l.p=x;y.p=x.p;if(!x.p||x.p.nil)lrbtRoot=y;else if(x===x.p.l)x.p.l=y;else x.p.r=y;y.l=x;x.p=y;}
+function lrbtRotR(x){const y=x.l;x.l=y.r;if(y.r&&!y.r.nil)y.r.p=x;y.p=x.p;if(!x.p||x.p.nil)lrbtRoot=y;else if(x===x.p.r)x.p.r=y;else x.p.l=y;y.r=x;x.p=y;}
 function lrbtHeight(n){if(!n||n.nil)return 0;return 1+Math.max(lrbtHeight(n.l),lrbtHeight(n.r));}
  
 function lrbtAssignPos(n,x,y,sp,lh){
@@ -3244,12 +3239,15 @@ class LTrieNode{constructor(ch=''){this.ch=ch;this.children={};this.isEnd=false;
 let ltrieRoot=null,ltrieWords=[],ltrieRunning=false,ltrieNodeCount=0;
  
 function ltrieInit(){
-  if(ltrieRoot!==null)return;
+  // enter key for trie input
+  const inp=document.getElementById('ltrie-val');
+  if(inp&&!inp._ucBound){inp._ucBound=true;
+    inp.addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'');});
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')ltrieInsert();});
+  }
+  if(ltrieRoot!==null){ltrieDraw();return;}
   ltrieRoot=new LTrieNode('');ltrieWords=[];ltrieNodeCount=1;
   explain('trie','Welcome to Trie Learn Mode! Type any word and click INSERT. I will walk through every node, explaining what is shared and what is new.');
-  // format input to uppercase
-  const inp=document.getElementById('ltrie-val');
-  if(inp)inp.addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'');});
 }
  
 function ltrieReset(){
@@ -3472,11 +3470,15 @@ const LGNODE_COL={
 };
  
 function lgraphInit(){
-  const svg=document.getElementById('lgraph-svg');if(!svg||lgraphNodes.length>0)return;
+  const svg=document.getElementById('lgraph-svg');if(!svg)return;
+  // Re-attach event listeners every time (safe — removeEventListener dedupes)
+  svg.removeEventListener('click',lgraphSvgClick);
+  svg.removeEventListener('mousemove',lgraphSvgMove);
   svg.addEventListener('click',lgraphSvgClick);
   svg.addEventListener('mousemove',lgraphSvgMove);
   svg.addEventListener('mouseup',()=>lgraphDrag=null);
   svg.addEventListener('mouseleave',()=>lgraphDrag=null);
+  if(lgraphNodes.length>0){lgraphDrawEdges();return;}
   document.getElementById('lgraph-hint').textContent='Click NEW GRAPH for a random graph, or click canvas to add nodes';
   lgraphRandom();
 }
@@ -3637,7 +3639,7 @@ function lgraphBuildSteps(){
       });
       steps.push({type:'done',node:cur,ds:[...queue],explain:`Node ${cur} fully processed — painted green. All its neighbours are in the Queue.`,silent:true});
     }
-    steps.push({type:'finish',explain:`<span class="hl-green">✅ BFS Complete!</span> Every reachable node was visited in level-by-level order. <b>Why does BFS guarantee shortest path?</b> Because we always process closer nodes first — the first time we reach any node, it's via the fewest edges.`});
+    steps.push({type:'finish',explain:`<span class="hl-green">✅ BFS Complete!</span> Every reachable node was visited in level-by-level order. <b>Why does BFS guarantee shortest path?</b> Because we always process closer nodes first — the first time we reach any node, it is via the fewest edges.`});
   }else{
     const stack=[0];
     steps.push({type:'init',node:0,ds:[0],explain:`<b>DFS Starting!</b> Node 0 pushed onto the <b>Stack</b>. DFS works like exploring a cave — pick one tunnel and walk all the way to the end before trying another. <span class="hl-purple">Stack = LIFO</span> ensures we always go deeper first.`});
@@ -3714,7 +3716,7 @@ function lgraphRun(){
     if(!lgraphRunning||lgraphIdx>=lgraphSteps.length){lgraphRunning=false;return;}
     const s=lgraphSteps[lgraphIdx++];lgraphApplyStep(s);
     if(s.type==='finish'||s.type==='d-finish'){lgraphRunning=false;return;}
-    lgraphTimer=setTimeout(next,+document.getElementById('lgraph-spd').value);
+    lgraphTimer=setTimeout(next,lgDelay());
   }
   next();
 }
@@ -3731,4 +3733,3 @@ function lgraphStep(){
 </script>
 </body>
 </html>
- 
